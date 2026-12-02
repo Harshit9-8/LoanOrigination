@@ -1,47 +1,45 @@
 package com.newgen.lending;
 
 import java.sql.Connection;
+import java.util.Scanner;
 
 import com.newgen.lending.config.DBConnection;
+import com.newgen.lending.console.LoginMenu;
 
 public class Main {
 
     public static void main(String[] args) {
 
-        try (Connection con =
-                DBConnection.getConnection()) {
+        System.out.println("\n====================================");
+        System.out.println("    MINI LOAN ORIGINATION SYSTEM");
+        System.out.println("====================================");
 
-            if (con != null && !con.isClosed()) {
+        // Verify database connectivity
+        try (Connection con = DBConnection.getConnection()) {
 
-                System.out.println(
-                    "================================"
-                );
+            System.out.println(
+                "Database: " + con.getCatalog()
+            );
 
-                System.out.println(
-                    "Mini Loan Origination Application"
-                );
-
-                System.out.println(
-                    "Database Connected Successfully!"
-                );
-
-                System.out.println(
-                    "Database: " +
-                    con.getCatalog()
-                );
-
-                System.out.println(
-                    "================================"
-                );
-            }
+            System.out.println(
+                "Database connection successful!"
+            );
 
         } catch (Exception e) {
 
             System.out.println(
-                "Database Connection Failed!"
+                "Database connection failed: " + e.getMessage()
             );
 
-            e.printStackTrace();
+            return;
+        }
+
+        // Start login system
+        try (Scanner scanner = new Scanner(System.in)) {
+
+            LoginMenu loginMenu = new LoginMenu(scanner);
+
+            loginMenu.start();
         }
     }
 }
