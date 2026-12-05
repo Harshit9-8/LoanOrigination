@@ -1,4 +1,3 @@
-
 package com.newgen.lending.model;
 
 public class AppUser {
@@ -53,6 +52,9 @@ public class AppUser {
 
     public String getPasswordHash() {
         return passwordHash;
+    }
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 
     public String getRole() {

@@ -320,3 +320,61 @@ CREATE TABLE IF NOT EXISTS APP_USER (
     INDEX idx_user_designation (designation_id)
 
 );
+
+
+USE mini_loan_origination;
+
+ALTER TABLE CUSTOMER
+ADD COLUMN branch_id BIGINT NULL AFTER customer_id;
+
+ALTER TABLE CUSTOMER
+ADD INDEX idx_customer_branch (branch_id);
+
+ALTER TABLE CUSTOMER
+ADD CONSTRAINT fk_customer_branch
+FOREIGN KEY (branch_id)
+REFERENCES BRANCH(branch_id);
+
+INSERT INTO PERMISSION
+(permission_code, permission_name, description)
+VALUES
+(
+    'CUSTOMER_UPDATE',
+    'Update Customer Profile',
+    'Allows employees to update customer information'
+),
+(
+    'KYC_UPDATE',
+    'Update Customer KYC',
+    'Allows authorized employees to update customer KYC details'
+)
+ON DUPLICATE KEY UPDATE
+permission_name = VALUES(permission_name),
+description = VALUES(description);
+
+
+INSERT INTO ROLE_PERMISSION (role_id, permission_id)
+SELECT 1, p.permission_id
+FROM PERMISSION p
+WHERE p.permission_code IN ('CUSTOMER_UPDATE', 'KYC_UPDATE')
+AND NOT EXISTS (
+    SELECT 1
+    FROM ROLE_PERMISSION rp
+    WHERE rp.role_id = 1
+      AND rp.permission_id = p.permission_id
+);
+
+
+INSERT INTO DESIGNATION_PERMISSION (designation_id, permission_id)
+SELECT 1, p.permission_id
+FROM PERMISSION p
+WHERE p.permission_code IN ('CUSTOMER_UPDATE', 'KYC_UPDATE')
+AND NOT EXISTS (
+    SELECT 1
+    FROM DESIGNATION_PERMISSION dp
+    WHERE dp.designation_id = 1
+      AND dp.permission_id = p.permission_id
+);
+
+
+

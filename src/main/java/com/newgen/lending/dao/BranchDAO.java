@@ -156,6 +156,36 @@ public class BranchDAO {
         }
     }
 
+ // 6. Find Branch By Customer ID
+
+ public Optional<Branch> findByCustomerId(long customerId)
+         throws SQLException {
+
+     String sql = """
+         SELECT b.*
+         FROM BRANCH b
+         INNER JOIN CUSTOMER c
+             ON c.branch_id = b.branch_id
+         WHERE c.customer_id = ?
+           AND b.is_active = 1
+         """;
+
+     try (Connection con = DBConnection.getConnection();
+          PreparedStatement ps = con.prepareStatement(sql)) {
+
+         ps.setLong(1, customerId);
+
+         try (ResultSet rs = ps.executeQuery()) {
+
+             if (rs.next()) {
+                 return Optional.of(mapBranch(rs));
+             }
+         }
+     }
+
+     return Optional.empty();
+ }
+
     // Convert ResultSet to Branch Object
 
     private Branch mapBranch(ResultSet rs)

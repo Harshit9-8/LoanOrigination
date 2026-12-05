@@ -136,62 +136,75 @@ public class UserDAO {
 	
 	    throw new SQLException("User ID could not be generated.");
 	}
+	// Creates customer account using a new database connection
 	public long createCustomerAccount(
 	        String username,
 	        String passwordHash,
 	        long customerId) throws SQLException {
-	
+
+	    try (Connection con = DBConnection.getConnection()) {
+	        return createCustomerAccount(
+	                con, username, passwordHash, customerId);
+	    }
+	}
+
+
+	// Creates customer account using an existing database connection
+	public long createCustomerAccount(
+	        Connection con,
+	        String username,
+	        String passwordHash,
+	        long customerId) throws SQLException {
+
 	    String sql = """
-	        INSERT INTO APP_USER
-	        (
-	            username,
-	            full_name,
-	            password_hash,
-	            role_id,
-	            customer_id
-	        )
-	
-	        SELECT
-	            ?,
-	            c.name,
-	            ?,
-	            r.role_id,
-	            c.customer_id
-	
-	        FROM CUSTOMER c
-	
-	        JOIN ROLE r
-	            ON r.role_name = 'CUSTOMER'
-	
-	        WHERE c.customer_id = ?
-	        """;
-	
-	    try (Connection con = DBConnection.getConnection();
-	
-	         PreparedStatement ps = con.prepareStatement(
-	                 sql, Statement.RETURN_GENERATED_KEYS)) {
-	
+	            INSERT INTO APP_USER
+	            (username, full_name, password_hash, role_id, customer_id)
+	            SELECT ?, c.name, ?, r.role_id, c.customer_id
+	            FROM CUSTOMER c
+	            JOIN ROLE r ON r.role_name = 'CUSTOMER'
+	            WHERE c.customer_id = ?
+	            """;
+
+	    try (PreparedStatement ps = con.prepareStatement(
+	            sql, Statement.RETURN_GENERATED_KEYS)) {
+
 	        ps.setString(1, username);
 	        ps.setString(2, passwordHash);
 	        ps.setLong(3, customerId);
-	
+
 	        int rows = ps.executeUpdate();
-	
+
 	        if (rows == 0) {
 	            throw new SQLException(
-	                    "Customer does not exist.");
+	                    "Customer login account could not be created. "
+	                    + "Check whether the CUSTOMER role exists.");
 	        }
-	
+
 	        try (ResultSet rs = ps.getGeneratedKeys()) {
-	
 	            if (rs.next()) {
 	                return rs.getLong(1);
 	            }
 	        }
 	    }
-	
-	    throw new SQLException("Customer user ID not generated.");
+
+	    throw new SQLException("Customer user ID was not generated.");
 	}
+	// Check whether username already exists
+	public boolean usernameExists(String username) throws SQLException {
+
+	    String sql = "SELECT 1 FROM APP_USER WHERE username = ?";
+
+	    try (Connection con = DBConnection.getConnection();
+	         PreparedStatement ps = con.prepareStatement(sql)) {
+
+	        ps.setString(1, username);
+
+	        try (ResultSet rs = ps.executeQuery()) {
+	            return rs.next();
+	        }
+	    }
+	}
+	
 	public List<AppUser> getAllUsers() throws SQLException {
 	
 	    List<AppUser> users = new ArrayList<>();

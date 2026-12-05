@@ -6,6 +6,8 @@ import java.time.LocalDateTime;
 public class Customer {
 
     private long customerId;
+    private Long branchId;
+
     private String fullName;
     private LocalDate dateOfBirth;
     private String mobile;
@@ -17,9 +19,11 @@ public class Customer {
     public Customer() {
     }
 
-    // Constructor without customer ID and created date
-    public Customer(String fullName, LocalDate dateOfBirth,
-                    String mobile, String address,
+    // Constructor for new customer
+    public Customer(String fullName,
+                    LocalDate dateOfBirth,
+                    String mobile,
+                    String address,
                     String kycDetails) {
 
         this.fullName = fullName;
@@ -29,8 +33,7 @@ public class Customer {
         this.kycDetails = kycDetails;
     }
 
-    // Getters and Setters
-
+    // Customer ID
     public long getCustomerId() {
         return customerId;
     }
@@ -39,6 +42,16 @@ public class Customer {
         this.customerId = customerId;
     }
 
+    // Branch ID
+    public Long getBranchId() {
+        return branchId;
+    }
+
+    public void setBranchId(Long branchId) {
+        this.branchId = branchId;
+    }
+
+    // Full Name
     public String getFullName() {
         return fullName;
     }
@@ -47,6 +60,7 @@ public class Customer {
         this.fullName = fullName;
     }
 
+    // Date of Birth
     public LocalDate getDateOfBirth() {
         return dateOfBirth;
     }
@@ -55,6 +69,7 @@ public class Customer {
         this.dateOfBirth = dateOfBirth;
     }
 
+    // Mobile
     public String getMobile() {
         return mobile;
     }
@@ -63,6 +78,7 @@ public class Customer {
         this.mobile = mobile;
     }
 
+    // Address
     public String getAddress() {
         return address;
     }
@@ -71,6 +87,7 @@ public class Customer {
         this.address = address;
     }
 
+    // KYC Details
     public String getKycDetails() {
         return kycDetails;
     }
@@ -79,6 +96,7 @@ public class Customer {
         this.kycDetails = kycDetails;
     }
 
+    // Created At
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -91,6 +109,7 @@ public class Customer {
     public String toString() {
         return "Customer {" +
                 "customerId=" + customerId +
+                ", branchId=" + branchId +
                 ", fullName='" + fullName + '\'' +
                 ", dateOfBirth=" + dateOfBirth +
                 ", mobile='" + mobile + '\'' +

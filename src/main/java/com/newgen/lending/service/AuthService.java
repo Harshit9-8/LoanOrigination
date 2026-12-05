@@ -20,10 +20,7 @@ public class AuthService {
         this.permissionDAO = new PermissionDAO();
     }
 
-    public Optional<Session> login(
-            String username,
-            String password) throws SQLException {
-
+    public Optional<Session> login(String username, String password) throws SQLException {
         if (username == null || username.isBlank()
                 || password == null || password.isEmpty()) {
 
@@ -69,4 +66,43 @@ public class AuthService {
                 new Session(user, permissions)
         );
     }
+
+	public void changeOwnPassword(Session session, String currentPassword, String newPassword)
+	        throws SQLException {
+	
+	    // Only logged-in customers can use this feature
+	    if (session == null || !session.isCustomer()) {
+	        throw new SecurityException("Only customers can change their password here.");
+	    }
+	
+	    // Validate input
+	    if (currentPassword == null || currentPassword.isEmpty()) {
+	        throw new IllegalArgumentException("Current password cannot be empty.");
+	    }
+	
+	    if (newPassword == null || newPassword.length() < 8) {
+	        throw new IllegalArgumentException("New password must contain at least 8 characters.");
+	    }
+	
+	    if (newPassword.equals(currentPassword)) {
+	        throw new IllegalArgumentException("New password must be different from the current password.");
+	    }
+	
+	    AppUser user = session.getUser();
+	
+	    // Verify current password
+	    if (!PasswordUtil.verifyPassword(currentPassword, user.getPasswordHash())) {
+	        throw new IllegalArgumentException("Current password is incorrect.");
+	    }
+	
+	    // Hash the new password
+	    String newPasswordHash = PasswordUtil.hashPassword(newPassword);
+	
+	    // Update password in database
+	    userDAO.updatePassword(user.getUserId(), newPasswordHash);
+	
+	    // Update the current session
+	    user.setPasswordHash(newPasswordHash);
+	}
+
 }

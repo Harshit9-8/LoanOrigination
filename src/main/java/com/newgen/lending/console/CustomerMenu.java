@@ -6,6 +6,7 @@ import com.newgen.lending.service.CustomerService;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Scanner;
 
@@ -44,6 +45,14 @@ public class CustomerMenu {
                 System.out.println("5. View All Customers");
             }
 
+            if (session.hasPermission("CUSTOMER_UPDATE")) {
+                System.out.println("6. Update Customer Profile");
+            }
+
+            if (session.hasPermission("KYC_UPDATE")) {
+                System.out.println("7. Update Customer KYC");
+            }
+
             System.out.println("0. Back to Employee Dashboard");
             System.out.println("----------------------------------");
             System.out.print("Enter your choice: ");
@@ -51,6 +60,7 @@ public class CustomerMenu {
             String choice = scanner.nextLine().trim();
 
             try {
+
                 switch (choice) {
 
                     case "1":
@@ -73,79 +83,119 @@ public class CustomerMenu {
                         viewAllCustomers(session);
                         break;
 
+                    case "6":
+                        updateCustomerProfile(session);
+                        break;
+
+                    case "7":
+                        updateCustomerKyc(session);
+                        break;
+
                     case "0":
                         return;
 
                     default:
-                        System.out.println("Invalid choice. Try again.");
+                        System.out.println("Invalid choice.");
                 }
 
             } catch (SecurityException e) {
+
                 System.out.println("Access denied: " + e.getMessage());
 
             } catch (IllegalArgumentException e) {
+
                 System.out.println("Validation Error: " + e.getMessage());
 
+            } catch (DateTimeParseException e) {
+
+                System.out.println(
+                    "Invalid date format. Please use YYYY-MM-DD."
+                );
+
             } catch (SQLException e) {
+
                 System.out.println("Database Error: " + e.getMessage());
 
             } catch (Exception e) {
-                System.out.println("Error: " + e.getMessage());
+
+                System.out.println("Unexpected Error: " + e.getMessage());
             }
         }
     }
 
     // 1. Register New Customer
-    private void registerCustomer(Session session) throws SQLException {
 
-        System.out.println("\n========== REGISTER CUSTOMER ==========");
+ // 1. Register New Customer
+ private void registerCustomer(Session session) throws SQLException {
 
-        System.out.print("Enter Full Name: ");
-        String fullName = scanner.nextLine();
+     System.out.println("\n========== REGISTER CUSTOMER ==========");
 
-        System.out.print("Enter Date of Birth (YYYY-MM-DD): ");
-        String dobInput = scanner.nextLine();
+     System.out.print("Enter Full Name: ");
+     String fullName = scanner.nextLine().trim();
 
-        LocalDate dob = LocalDate.parse(dobInput);
+     System.out.print("Enter Date of Birth (YYYY-MM-DD): ");
+     LocalDate dob = LocalDate.parse(scanner.nextLine().trim());
 
-        System.out.print("Enter Mobile Number: ");
-        String mobile = scanner.nextLine();
+     System.out.print("Enter Mobile Number: ");
+     String mobile = scanner.nextLine().trim();
 
-        System.out.print("Enter Address: ");
-        String address = scanner.nextLine();
+     System.out.print("Enter Address: ");
+     String address = scanner.nextLine().trim();
 
-        System.out.println("\nEnter KYC Details in JSON format.");
-        System.out.println("Example: {\"documentType\":\"PAN\",\"verified\":false}");
-        System.out.print("KYC Details: ");
-        String kycDetails = scanner.nextLine();
+     System.out.println("\nEnter KYC Details in JSON format.");
+     System.out.println(
+         "Example: {\"documentType\":\"PAN\",\"verified\":false}"
+     );
 
-        Customer customer = new Customer(
-                fullName,
-                dob,
-                mobile,
-                address,
-                kycDetails
-        );
+     System.out.print("KYC Details: ");
+     String kycDetails = scanner.nextLine().trim();
 
-        long customerId =
-                customerService.registerCustomer(session, customer);
+     // Ask Branch Officer to create customer username
+     System.out.println("\n========== CUSTOMER LOGIN DETAILS ==========");
 
-        System.out.println("\nCustomer registered successfully!");
-        System.out.println("Generated Customer ID: " + customerId);
-    }
+     System.out.print("Create Customer Username: ");
+     String username = scanner.nextLine().trim();
+
+     Customer customer = new Customer(
+         fullName,
+         dob,
+         mobile,
+         address,
+         kycDetails
+     );
+
+     // Register customer and create login account
+     long customerId = customerService.registerCustomer(
+         session,
+         customer,
+         username
+     );
+
+     System.out.println("\nCustomer registered successfully!");
+     System.out.println("----------------------------------");
+     System.out.println("Customer ID      : " + customerId);
+     System.out.println("Branch ID        : " + customer.getBranchId());
+     System.out.println("Customer Username: " + username);
+     System.out.println("Default Password : Harshit@123");
+     System.out.println("----------------------------------");
+
+     System.out.println(
+         "Please share the login credentials securely with the customer."
+     );
+ }
 
     // 2. Search Customer by ID
     private void searchById(Session session) throws SQLException {
 
         System.out.print("\nEnter Customer ID: ");
 
-        long customerId = Long.parseLong(scanner.nextLine());
+        long customerId = Long.parseLong(scanner.nextLine().trim());
 
         Customer customer =
-                customerService.getCustomerById(session, customerId);
+            customerService.getCustomerById(session, customerId);
 
         if (customer == null) {
-            System.out.println("Customer not found.");
+            System.out.println("Customer not found in your branch.");
         } else {
             displayCustomer(customer);
         }
@@ -156,13 +206,13 @@ public class CustomerMenu {
 
         System.out.print("\nEnter Customer Name: ");
 
-        String name = scanner.nextLine();
+        String name = scanner.nextLine().trim();
 
         List<Customer> customers =
-                customerService.searchCustomersByName(session, name);
+            customerService.searchCustomersByName(session, name);
 
         if (customers.isEmpty()) {
-            System.out.println("No customers found.");
+            System.out.println("No customers found in your branch.");
             return;
         }
 
@@ -178,13 +228,13 @@ public class CustomerMenu {
 
         System.out.print("\nEnter Mobile Number: ");
 
-        String mobile = scanner.nextLine();
+        String mobile = scanner.nextLine().trim();
 
         Customer customer =
-                customerService.getCustomerByMobile(session, mobile);
+            customerService.getCustomerByMobile(session, mobile);
 
         if (customer == null) {
-            System.out.println("Customer not found.");
+            System.out.println("Customer not found in your branch.");
         } else {
             displayCustomer(customer);
         }
@@ -194,7 +244,7 @@ public class CustomerMenu {
     private void viewAllCustomers(Session session) throws SQLException {
 
         List<Customer> customers =
-                customerService.getAllCustomers(session);
+            customerService.getAllCustomers(session);
 
         if (customers.isEmpty()) {
             System.out.println("\nNo customer records available.");
@@ -207,20 +257,111 @@ public class CustomerMenu {
             displayCustomer(customer);
         }
 
-        System.out.println("Total Customers: " + customers.size());
+        System.out.println("\nTotal Customers: " + customers.size());
+    }
+
+    // 6. Update Customer Profile
+    private void updateCustomerProfile(Session session)
+            throws SQLException {
+
+        System.out.println("\n========== UPDATE CUSTOMER PROFILE ==========");
+
+        System.out.print("Enter Customer ID: ");
+        long customerId = Long.parseLong(scanner.nextLine().trim());
+
+        // Find customer in employee's branch
+        Customer customer =
+            customerService.getCustomerById(session, customerId);
+
+        if (customer == null) {
+            System.out.println("Customer not found in your branch.");
+            return;
+        }
+
+        System.out.println("\nCurrent Customer Details:");
+        displayCustomer(customer);
+
+        System.out.println("\nEnter Updated Details:");
+
+        System.out.print("Enter New Full Name: ");
+        customer.setFullName(scanner.nextLine().trim());
+
+        System.out.print("Enter New Date of Birth (YYYY-MM-DD): ");
+        customer.setDateOfBirth(
+            LocalDate.parse(scanner.nextLine().trim())
+        );
+
+        System.out.print("Enter New Mobile Number: ");
+        customer.setMobile(scanner.nextLine().trim());
+
+        System.out.print("Enter New Address: ");
+        customer.setAddress(scanner.nextLine().trim());
+
+        boolean updated =
+            customerService.updateCustomerProfile(session, customer);
+
+        if (updated) {
+            System.out.println("\nCustomer profile updated successfully!");
+        } else {
+            System.out.println("\nCustomer profile could not be updated.");
+        }
+    }
+
+    // 7. Update Customer KYC
+    private void updateCustomerKyc(Session session)
+            throws SQLException {
+
+        System.out.println("\n========== UPDATE CUSTOMER KYC ==========");
+
+        System.out.print("Enter Customer ID: ");
+        long customerId = Long.parseLong(scanner.nextLine().trim());
+
+        Customer customer =
+            customerService.getCustomerById(session, customerId);
+
+        if (customer == null) {
+            System.out.println("Customer not found in your branch.");
+            return;
+        }
+
+        System.out.println("\nCurrent KYC Details:");
+        System.out.println(customer.getKycDetails());
+
+        System.out.println("\nEnter updated KYC details in JSON format.");
+        System.out.println(
+            "Example: {\"documentType\":\"PAN\",\"verified\":true}"
+        );
+
+        System.out.print("New KYC Details: ");
+        String kycDetails = scanner.nextLine().trim();
+
+        boolean updated = customerService.updateCustomerKyc(
+            session,
+            customerId,
+            kycDetails
+        );
+
+        if (updated) {
+            System.out.println("\nCustomer KYC updated successfully!");
+        } else {
+            System.out.println("\nCustomer KYC could not be updated.");
+        }
     }
 
     // Display Customer Information
     private void displayCustomer(Customer customer) {
 
         System.out.println("\n----------------------------------");
-        System.out.println("Customer ID : " + customer.getCustomerId());
-        System.out.println("Name        : " + customer.getFullName());
+
+        System.out.println("Customer ID  : " + customer.getCustomerId());
+        System.out.println("Branch ID    : " + customer.getBranchId());
+        System.out.println("Name         : " + customer.getFullName());
         System.out.println("Date of Birth: " + customer.getDateOfBirth());
-        System.out.println("Mobile      : " + customer.getMobile());
-        System.out.println("Address     : " + customer.getAddress());
-        System.out.println("KYC Details : " + customer.getKycDetails());
-        System.out.println("Created At  : " + customer.getCreatedAt());
+        System.out.println("Mobile       : " + customer.getMobile());
+        System.out.println("Address      : " + customer.getAddress());
+        System.out.println("KYC Details  : " + customer.getKycDetails());
+        System.out.println("Created At   : " + customer.getCreatedAt());
+
         System.out.println("----------------------------------");
     }
 }
