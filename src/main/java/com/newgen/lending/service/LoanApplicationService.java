@@ -1,5 +1,6 @@
 package com.newgen.lending.service;
 import java.math.BigDecimal;
+import java.util.List;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.sql.SQLException;
@@ -10,11 +11,16 @@ import com.newgen.lending.dao.LoanApplicationDAO;
 import com.newgen.lending.model.Branch;
 import com.newgen.lending.model.LoanApplication;
 import com.newgen.lending.security.Session;
+import java.time.LocalDate;
+import java.time.Period;
+import com.newgen.lending.dao.CustomerDAO;
+import com.newgen.lending.model.Customer;
 
 public class LoanApplicationService {
 
     private final LoanApplicationDAO loanApplicationDAO;
     private final BranchDAO branchDAO;
+    private final CustomerDAO customerDAO;
 
     // Maximum permitted FOIR percentage
     private static final BigDecimal MAX_FOIR_PERCENTAGE =
@@ -23,6 +29,7 @@ public class LoanApplicationService {
     public LoanApplicationService() {
         this.loanApplicationDAO = new LoanApplicationDAO();
         this.branchDAO = new BranchDAO();
+        this.customerDAO = new CustomerDAO();
     }
 
     // =====================================================
@@ -391,54 +398,97 @@ public class LoanApplicationService {
                     "[\"FOIR exceeds 50%\"]");
         }
     }
+ // =====================================================
+ // VALIDATE CUSTOMER AGE AT LOAN SUBMISSION
+ // =====================================================
 
-public boolean submitApplication(
-        Session session,
-        long applicationId)
-        throws SQLException {
-
-    // 1. Verify customer session
-    if (session == null || !session.isCustomer()) {
-        throw new SecurityException(
-                "Only customers can submit loan applications.");
-    }
-
-    Long customerId = session.getUser().getCustomerId();
-
-    if (customerId == null) {
-        throw new SecurityException(
-                "Customer account is not linked properly.");
-    }
-
-    // 2. Fetch customer's application
-    LoanApplication application =
-            loanApplicationDAO.findById(applicationId, customerId)
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Loan application not found."));
-
-    // 3. Check application status
-    if (!"DRAFT".equals(application.getStatus())) {
-        throw new IllegalStateException(
-                "Only DRAFT applications can be submitted.");
-    }
-
-    // 4. Check eligibility
-    if (!Boolean.TRUE.equals(application.getEligible())) {
-        throw new IllegalStateException(
-                "Application is not eligible. Please review your loan details.");
-    }
-
-    // 5. Submit application
-    boolean submitted = loanApplicationDAO.submitDraft(
-            applicationId, customerId);
-
-    if (!submitted) {
-        throw new IllegalStateException(
-                "Application submission failed. Please try again.");
-    }
-
-    return true;
-}
+	private void validateCustomerAge(long customerId) throws SQLException {
+	
+	     // Fetch customer details
+	     Customer customer =
+	             customerDAO.findByCustomerId(customerId);
+	
+	     if (customer == null) {
+	         throw new IllegalArgumentException(
+	                 "Customer record not found.");
+	     }
+	
+	     LocalDate dob = customer.getDateOfBirth();
+	
+	     // Check missing DOB
+	     if (dob == null) {
+	         throw new IllegalArgumentException(
+	                 "Date of birth is required.");
+	     }
+	
+	     LocalDate today = LocalDate.now();
+	
+	     // Reject future DOB
+	     if (dob.isAfter(today)) {
+	         throw new IllegalArgumentException(
+	                 "Date of birth cannot be in the future.");
+	     }
+	
+	     // Calculate completed age
+	     int age = Period.between(dob, today).getYears();
+	
+	     // Validate age between 21 and 60
+	     if (age < 21 || age > 60) {
+	         throw new IllegalArgumentException(
+	                 "You must be between 21 and 60 years old "
+	                 + "to apply for a loan. Your current age is "
+	                 + age + ".");
+	     }
+	}
+	public boolean submitApplication(
+	        Session session,
+	        long applicationId)
+	        throws SQLException {
+	
+	    // 1. Verify customer session
+	    if (session == null || !session.isCustomer()) {
+	        throw new SecurityException(
+	                "Only customers can submit loan applications.");
+	    }
+	
+	    Long customerId = session.getUser().getCustomerId();
+	
+	    if (customerId == null) {
+	        throw new SecurityException(
+	                "Customer account is not linked properly.");
+	    }
+	
+	    // 2. Fetch customer's application
+	    LoanApplication application =
+	            loanApplicationDAO.findById(applicationId, customerId)
+	                    .orElseThrow(() -> new IllegalArgumentException(
+	                            "Loan application not found."));
+	    // 2a. Validate customer's age at submission
+	    	validateCustomerAge(customerId);
+	
+	    // 3. Check application status
+	    if (!"DRAFT".equals(application.getStatus())) {
+	        throw new IllegalStateException(
+	                "Only DRAFT applications can be submitted.");
+	    }
+	
+	    // 4. Check eligibility
+	    if (!Boolean.TRUE.equals(application.getEligible())) {
+	        throw new IllegalStateException(
+	                "Application is not eligible. Please review your loan details.");
+	    }
+	
+	    // 5. Submit application
+	    boolean submitted = loanApplicationDAO.submitDraft(
+	            applicationId, customerId);
+	
+	    if (!submitted) {
+	        throw new IllegalStateException(
+	                "Application submission failed. Please try again.");
+	    }
+	
+	    return true;
+	}
 
 
 
@@ -454,5 +504,48 @@ public boolean submitApplication(
                 .substring(0, 20)
                 .toUpperCase();
     }
+    public List<LoanApplication> getMyApplications(Session session)
+            throws SQLException {
 
+        if (session == null || !session.isCustomer()) {
+            throw new SecurityException(
+                    "Only customers can view their loan applications."
+            );
+        }
+
+        Long customerId = session.getUser().getCustomerId();
+
+        if (customerId == null) {
+            throw new SecurityException(
+                    "Customer account is not linked properly."
+            );
+        }
+
+        return loanApplicationDAO.getByCustomerId(customerId);
+    }
+
+
+    public LoanApplication getMyApplication(
+            Session session,
+            long applicationId) throws SQLException {
+
+        if (session == null || !session.isCustomer()) {
+            throw new SecurityException(
+                    "Only customers can access their loan applications."
+            );
+        }
+
+        Long customerId = session.getUser().getCustomerId();
+
+        if (customerId == null) {
+            throw new SecurityException(
+                    "Customer account is not linked properly."
+            );
+        }
+
+        return loanApplicationDAO.findById(applicationId, customerId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Loan application not found."
+                ));
+    }
 }
